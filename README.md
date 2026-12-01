@@ -40,7 +40,7 @@
 1. **确认代理可用**：本程序需要访问 OKX（默认走本地代理 `http://127.0.0.1:7890`，在 config.toml 的 `proxy` 里改）
 2. **Python 环境**：
    ```bash
-   cd /Users/huawei/Code/okx-trading-bot
+   cd okx-trading-bot
    python3 -m venv .venv
    .venv/bin/pip install -r requirements.txt
    ```
