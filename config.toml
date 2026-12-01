@@ -1,0 +1,100 @@
+# OKX 永续合约自动交易机器人 — 配置（唯一真源，改完重启程序生效）
+
+[general]
+env = "live"                    # demo=模拟盘 / live=实盘（实盘还需 allow_live=true 且命令行加 --live）
+allow_live = true               # 实盘总开关，保持 false 最安全
+proxy = "http://127.0.0.1:7890" # 本地代理；无需代理时改为 ""
+bar = "4H"                      # K 线周期
+min_bars = 120                  # 指标预热：至少多少根已收盘 K 线才评估信号
+
+[screen]
+min_turnover_usdt = 20000000    # 24h 成交额下限（USDT）；7.5M→20M（用户要求+价值区间研究：20-50M为甜点区 +3.62%/笔；≥20M扫描PF 1.35略升）
+long_change_min_pct = 2.0       # 多头池：24h 涨幅下限 %；3.0→2.0 增加候选
+short_change_min_pct = 2.0      # 空头池：24h 跌幅下限 %（与多头对称）
+scan_max_evaluate = 80          # 单轮最多评估多少个候选（按成交额降序取前 N，限速保护）
+stock_tokens = "exclude"        # 股票/PreIPO 永续（instCategory=3）：all=照常 / us_session=仅收盘柱落在美股常规时段(ET 一~五 9:30-16:00) / exclude=不交易（日志留"参照"决策行）
+                                # 用户 2026-11-29 拍板：暂不碰股票代币，只作参照。前向样本：n=133 PF 0.95；时段内 n=15 PF≈0.6，时段外 n=109 PF≈1.1 → 限时段无数据支持
+
+[strategy]
+entry_mode = "A"                # A=柱体连续放大计数（默认）/ B=金叉死叉后根数 / AB=两种都要求
+hist_run_min = 2                # 口径A：柱体连续放大到第几根开始算（第2根）
+hist_run_max = 3                # 口径A：到第几根为止；回测：第2根期望最高，第4根盈亏比仅1.07，故截止第3根
+cross_bars_min = 2              # 口径B：金叉/死叉后 >= 第2根
+cross_bars_max = 3              # 口径B：金叉/死叉后 <= 第3根
+require_dif_above_dea = false   # 不再强制 DIF 与方向同侧：回测两窗口均改善，信号更多
+macd_fast = 12                  # MACD 快线周期
+macd_slow = 26                  # MACD 慢线周期
+macd_signal = 9                 # MACD 信号线周期
+dif_slope_mode = "pct"          # pct=(DIF变化)/价格×100% / atr=DIF变化/ATR（跨币可比）
+dif_slope_window = 3            # 斜率窗口（根）
+dif_slope_min = 0.05            # 陡峭度阈值（先用 scan 看分布再校准）
+donchian_n = 60                 # 支撑/压力通道回看根数（不含当前根）
+channel_long_min = 0.2          # 多头：价格在通道中的位置下限（0=下沿）
+channel_long_max = 0.6          # 多头：位置上限（不追高）
+channel_short_min = 0.4         # 空头：位置下限
+channel_short_max = 0.8         # 空头：位置上限（不追低）
+min_room_pct = 6.0              # 到通道对侧（目标方向）的空间下限 %；4→6：240天对照 +395.0%/PF1.41 vs +343.5%/1.35，信号仅-1笔（用户"撑压线宽广"直觉获数据支持）
+atr_period = 14                 # ATR 周期
+max_atr_pct = 10.0              # ATR/价格 上限 %：波动过大（如刚上市的极端行情币）不进场，防止止损/止盈价越界
+exit_hist_shrink_bars = 1       # 出场：柱体逆向连续缩短达到几根（1=第一根缩短就走，即“卖在最高柱”的可操作实现）
+exit_dif_turn_bars = 2          # 出场：DIF 逆向连续拐头达到几根（兜底）
+max_hold_bars = 0               # 最长持有根数（0=不限制；4H 下 6根≈1天、12根≈2天）
+cooldown_bars = 1               # 平仓后冷却根数（K线根数）
+
+[risk]
+max_positions = 1               # 最多同时持仓数（用户策略：单仓，一单结束再开下一单）
+margin_per_trade_usdt = 100     # 固定模式单笔保证金（USDT）；equity 模式下作为取权益失败时的回退值
+margin_mode = "equity"          # fixed=固定100U / equity=权益×比例（复利滚动：赢到的钱立即成为下一笔本金）
+equity_deploy_pct = 88.0        # 复利滚动上阵比例：113.6U权益→100U保证金（与原行为无缝衔接）；权益缩水时自动节流
+max_notional_usdt = 2000        # 单笔名义上限：复利滚动天花板（3x×88%下权益长到~757U前不触碰；权益跌破151U前等效于原400U护栏收紧为按权益滚动）
+daily_loss_limit_pct = 15.0     # 当日权益回撤熔断（%）：满仓 3x 单笔正常止损约亏 10~15% 权益
+leverage = 3                    # 杠杆倍数
+td_mode = "cross"               # cross=全仓（你的习惯）/ isolated=逐仓
+atr_mult_sl = 1.5               # 止损 = 入场价 ∓ 1.5×ATR
+tp_mode = "bars"                # 短线止盈口径：240天sweep对照 短线止盈2.0×ATR(+448%/PF1.40/回撤100) > 基准2R=3×ATR(+384%/1.35/112) > 1.5×ATR(+339) > 1.0×ATR(+41)
+tp_rr = 2.0                     # tp_mode=rr 时的盈亏比（备用）
+tp_atr_mult = 3.0               # tp_mode=atr 时的 ATR 倍数（备用）
+tp_bars_mult = 2.0              # tp_mode=bars 时的 ATR 倍数：约3根内强趋势可达；MFE均值0.91×ATR，2.0倍既不砍尾部又不至于够不着
+
+[trading]
+attach_sl = true                # 下单时附带 OKX 原生止损（交易所侧兜底）
+sl_trigger_px_type = "mark"     # 止损触发价类型：mark（标记价）/ last / index
+cl_ord_id_prefix = "okxbot"     # 订单幂等前缀
+
+[sell_predict]                  # 盘中卖点预警（60s 轮询，只发通知由人工确认平仓，不自动执行）
+enabled = true                  # 总开关
+momentum = true                 # 柱体增量转负预警：未收盘柱临时值 < 上根收盘柱（动能见顶，"加速度增量"耗尽）
+shape = true                    # 形态破坏预警：临时柱过零轴（DIF 跌破 DEA，"DIF 包住 DEA"形态不在）
+trail = true                    # 盘中回撤预警：现价从持仓极值回撤超过阈值（仅曾有浮盈时提醒）
+trail_atr_mult = 2.0            # 回撤阈值 = N × ATR（回测：1×ATR 以下误报过多，2×ATR 只抓大回撤）
+
+[btc]                           # BTC 影响因子：BTC 柱体方向与信号同向加分/反向减分（叠加在潜力评分上，只影响挑哪个）
+enabled = false                 # 2026-11-29 用户拍板关闭：240 天回测"顺风 +2.9%/笔 vs 逆风 +0.1%"在前向 25 天(317 信号)反转——
+                                # 顺风 n=224 PF 0.57 / 逆风 n=82 PF 4.47；顺风多单 n=200 PF 0.49 / 逆风多单 n=53 PF 6.32。
+                                # 符号翻转 = 噪声，不再让它参与排序。若只想去掉加减分但保留卡片上的 BTC 参照行：enabled=true + score_adj=0
+inst_id = "BTC-USDT-SWAP"
+score_adj = 10.0                # 同向 +10 分 / 反向 -10 分（clamp 0~100，不改变入场条件）；当前因 enabled=false 不生效
+
+[runtime]
+scan_interval_sec = 60          # 守护循环间隔（秒）
+confirm_timeout_sec = 180       # 终端确认超时（秒），超时=放弃该信号
+pick_best_only = true           # 同一轮多个信号时只提示潜力评分最高的一个（单仓模式推荐）；同柱落选者不再逐轮补递（级联修复）
+signal_max_delay_min = 15       # 信号时效：收盘柱过去超过 N 分钟的信号不再递出（0=关闭）。候选池每轮按实时涨跌重建，币可能迟到 1~4 小时才入池，参考价已旧
+signal_max_dev_pct = 1.0        # 信号时效：递出时现价与参考价偏离超过 N%（任一方向）视为过期（0=关闭）
+notify_macos = true             # macOS 系统通知
+notify_sound = "Glass"          # 通知声音（Glass / Ping / Sosumi / Basso 等）
+
+[notify_email]                  # 邮件推送（电脑不在身边时的生命线）
+enabled = true                 # 填好下面参数后改 true 生效（需重启）
+smtp_host = "smtp.qq.com"       # QQ邮箱示例；163: smtp.163.com；Gmail: smtp.gmail.com
+smtp_port = 465                 # SSL 端口；用 587 时把 use_ssl 改 false
+use_ssl = true                  # true=SMTP_SSL(465) / false=SMTP+STARTTLS(587)
+username = ""                  # 发件邮箱：放 .env 的 MAIL_SMTP_USER（config 里不写真实地址）
+from_addr = ""                  # 发件人显示地址（留空=同 username）
+to_addrs = ""                  # 收件邮箱：放 .env 的 MAIL_TO_ADDRS，多个用英文逗号分隔
+timeout_sec = 10                # 发信超时
+events = ["entry", "exit", "dead"]  # 哪些事件发邮件：entry=入场信号(含完整信号卡)
+                                 # exit=出场信号 / dead=持仓合约疑似下架(必须人工处理)
+                                 # 可加 "sell_warning" 开盘中卖点预警邮件（默认关：一夜可能多封）
+# 密码不放这里：在 .env 中加一行 MAIL_SMTP_PASS=你的授权码（QQ邮箱用授权码不是登录密码；
+# 在 QQ邮箱 设置→账号→开启SMTP服务 时生成）。.env 已在 gitignore 中。

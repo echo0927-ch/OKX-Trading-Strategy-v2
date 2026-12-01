@@ -1,0 +1,30 @@
+# ===== 隐私：永不入库（2026-12-01 起）=====
+# 规则：凡是"我的"数据（账户、权益、交易记录、复盘、个人风格/agent 配置）一律不进版本库
+.env
+.env.local
+.env.*.local
+!.env.example
+MEMORY.md
+docs/项目状态备忘.md
+.codebuddy/
+research/cache/
+*.pkl
+*.db
+*.sqlite
+notes/
+private/
+
+# ===== 运行产物 =====
+.venv/
+state/
+logs/
+*.log
+*.jsonl
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+*.app
+
+# ===== 编辑器 =====
+.idea/
