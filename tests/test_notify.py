@@ -90,6 +90,17 @@ def test_send_event_email_filters_by_event(mail_cfg):
     assert _FakeSMTP.calls[0]["msg"]["subject"] == "入场"
 
 
+def test_default_env_never_touches_network(tmp_path):
+    """conftest 的全局兜底：没有显式桩掉 smtplib 时，发信必须失败且不触网。
+    （2026-12-02 事故回归：monitor 测试曾因此真发“XXX 疑似下架”邮件）"""
+    cfg = load_config()
+    cfg["_root"] = str(tmp_path)
+    cfg["api_keys"] = {"MAIL_SMTP_PASS": "auth-code-123"}
+    cfg["notify_email"] = {"enabled": True, "smtp_host": "smtp.qq.com", "smtp_port": 465,
+                           "use_ssl": True, "username": "bot@qq.com", "to_addrs": "me@qq.com"}
+    assert notify.send_email(cfg, "s", "b") is False
+
+
 def test_send_email_error_never_raises(mail_cfg):
     _FakeSMTP.raise_on_init = ConnectionRefusedError("boom")
     ok = notify.send_email(mail_cfg, "s", "b")

@@ -47,6 +47,7 @@ def _make_monitor(tmp_path, events: list):
     cfg = load_config()
     cfg["_root"] = str(tmp_path)          # state/logs 落到临时目录，不碰真实文件
     cfg.runtime["notify_macos"] = False   # 测试不发系统通知
+    cfg["notify_email"]["enabled"] = False   # 测试不发邮件（下架告警会真发，见 conftest）
     log = logging.getLogger("test_monitor")
     log.setLevel(logging.INFO)
     client = StubClient()
@@ -160,6 +161,7 @@ def _make_signal_monitor(tmp_path, events: list, tickers: list[dict], last_ts: i
     cfg = load_config()
     cfg["_root"] = str(tmp_path)
     cfg.runtime["notify_macos"] = False
+    cfg["notify_email"]["enabled"] = False   # 测试不发邮件（真实路径会调用 send_event_email）
     cfg["btc"]["enabled"] = False            # 不拉 BTC K 线
     _permissive(cfg)
     log = logging.getLogger("test_monitor_signals")
